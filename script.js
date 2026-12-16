@@ -117,21 +117,83 @@ clearContactsBtn.addEventListener("click", function () {
   renderContacts();
 });
 
-// SOS
-sosBtn.addEventListener("click", function () {
-  const list = loadContacts();
-  if (list.length === 0) {
-    alert("⚠️ No contacts saved. Add emergency contacts first.");
+
+// SOS - Prepare emergency SMS
+sosBtn.addEventListener("click", async function () {
+  const contacts = loadContacts();
+
+  if (contacts.length === 0) {
+    alert("Please add an emergency contact first.");
     return;
   }
-  const msg = prompt("Enter SOS message (or leave blank for default)", "Emergency! Please help.");
-  if (msg === null) return;
-  const message = (msg.trim() === "") ? "Emergency! Please help." : msg.trim();
-  const rec = { type: "SOS", message, time: new Date().toLocaleString() };
-  const alerts = loadAlerts();
-  alerts.unshift(rec);
-  saveAlerts(alerts);
-  renderAlerts();
+
+  const choices = contacts.map(
+    (c, i) => `${i + 1}. ${c.name} (${c.number})`
+  ).join("\n");
+
+  const choice = prompt(
+    "Choose an emergency contact:\n" + choices
+  );
+
+  if (choice === null) return;
+
+  const index = Number(choice) - 1;
+
+  if (!Number.isInteger(index) || index < 0 || index >= contacts.length) {
+    alert("Invalid contact selection.");
+    return;
+  }
+
+  const contact = contacts[index];
+
+  if (!confirm(`Prepare an emergency SMS for ${contact.name}?`)) {
+    return;
+  }
+
+  const openSMS = (locationText) => {
+    const message =
+      "EMERGENCY! I need help. " + locationText;
+
+    const rec = {
+      type: "SOS",
+      message,
+      time: new Date().toLocaleString()
+    };
+
+    const alerts = loadAlerts();
+    alerts.unshift(rec);
+    saveAlerts(alerts);
+    renderAlerts();
+
+    window.location.href =
+      `sms:${contact.number}&body=${encodeURIComponent(message)}`;
+  };
+
+  if (!navigator.geolocation) {
+    openSMS("My location is unavailable.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      const mapLink =
+        `https://maps.google.com/?q=${lat},${lon}`;
+
+      openSMS("My location: " + mapLink);
+    },
+    () => {
+      openSMS("My location is unavailable.");
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000
+    }
+  );
+});
+
 
   // simulate sending
   list.forEach(c => console.log(`[SIM-SEND] To ${c.name} (${c.number}): ${message}`));
