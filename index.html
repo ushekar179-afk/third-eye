@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Women Safety — Prototype</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="container">
+      <h1>Women Safety — Web Prototype</h1>
+      <p class="subtitle">Manage emergency contacts • simulate SOS • scene analysis</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid">
+      <div class="card">
+        <h2>Emergency Contacts</h2>
+        <form id="contactForm">
+          <label>Name</label>
+          <input id="contactName" type="text" placeholder="Contact name" />
+          <label>Phone</label>
+          <input id="contactPhone" type="tel" placeholder="Phone number" />
+          <div class="row">
+            <button type="submit">Add Contact</button>
+            <button type="button" id="clearContacts" class="secondary">Clear All</button>
+          </div>
+        </form>
+
+        <div id="contactListArea">
+          <h4>Saved Contacts</h4>
+          <div id="contactList" class="list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>SOS</h2>
+        <p class="small">Press to simulate sending an SOS message to all saved contacts.</p>
+        <button id="sosBtn" class="danger">🚨 Trigger SOS</button>
+        <hr />
+        <h3>Scene Simulator</h3>
+        <div class="small">
+          <label>Men:
+            <input id="menCount" type="number" min="0" value="0" />
+          </label>
+          <label>Women:
+            <input id="womenCount" type="number" min="0" value="0" />
+          </label>
+          <div>
+            <label><input type="checkbox" id="useCurrentTime" checked /> Use current time (auto detect day/night)</label>
+          </div>
+          <div id="manualTimeBox" style="display:none;">
+            <label>Time:
+              <select id="manualTime">
+                <option value="day">Day</option>
+                <option value="night">Night</option>
+              </select>
+            </label>
+          </div>
+          <label><input type="checkbox" id="notifyIfAlert" /> Notify contacts if alert</label>
+          <div class="row" style="margin-top:10px;">
+            <button id="analyzeBtn" type="button">Analyze Scene</button>
+            <button id="clearAlerts" type="button" class="secondary">Clear Alerts</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Alerts Log</h2>
+        <div id="alertsArea" class="alert-list"></div>
+      </div>
+    </section>
+
+    <p class="footer">Tip: Add at least one contact, then try SOS and Scene simulation. This is a front-end prototype (no real SMS).</p>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
