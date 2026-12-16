@@ -195,6 +195,41 @@ sosBtn.addEventListener("click", async function () {
 });
 
 
+    const alerts = loadAlerts();
+    alerts.unshift(rec);
+    saveAlerts(alerts);
+    renderAlerts();
+
+    window.location.href =
+      `sms:${contact.number}&body=${encodeURIComponent(message)}`;
+  };
+
+  if (!navigator.geolocation) {
+    openSMS("My location is unavailable.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    (position) => {
+      const lat = position.coords.latitude;
+      const lon = position.coords.longitude;
+
+      const mapLink =
+        `https://maps.google.com/?q=${lat},${lon}`;
+
+      openSMS("My location: " + mapLink);
+    },
+    () => {
+      openSMS("My location is unavailable.");
+    },
+    {
+      enableHighAccuracy: true,
+      timeout: 10000
+    }
+  );
+});
+
+
   // simulate sending
   list.forEach(c => console.log(`[SIM-SEND] To ${c.name} (${c.number}): ${message}`));
   alert("✅ SOS simulated and logged. Check console for simulated sends.");
