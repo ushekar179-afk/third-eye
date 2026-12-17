@@ -1,4 +1,5 @@
 // localStorage keys
+alert("THIRD EYE JavaScript is working!");
 const CONTACTS_KEY = "wsa_contacts_v1";
 const ALERTS_KEY = "wsa_alerts_v1";
 
