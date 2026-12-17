@@ -1,9 +1,14 @@
-// localStorage keys
-alert("THIRD EYE JavaScript is working!");
+"use strict";
+
+// ==========================================
+// THIRD EYE - WOMEN SAFETY WEB PROTOTYPE
+// ==========================================
+
+// LocalStorage keys
 const CONTACTS_KEY = "wsa_contacts_v1";
 const ALERTS_KEY = "wsa_alerts_v1";
 
-// DOM refs
+// DOM Elements
 const contactForm = document.getElementById("contactForm");
 const contactName = document.getElementById("contactName");
 const contactPhone = document.getElementById("contactPhone");
@@ -22,105 +27,255 @@ const clearAlertsBtn = document.getElementById("clearAlerts");
 
 const alertsArea = document.getElementById("alertsArea");
 
-// helpers to load/save
+// ==========================================
+// CHECK REQUIRED HTML ELEMENTS
+// ==========================================
+
+if (
+  !contactForm ||
+  !contactName ||
+  !contactPhone ||
+  !contactList ||
+  !clearContactsBtn ||
+  !sosBtn ||
+  !menCount ||
+  !womenCount ||
+  !useCurrentTime ||
+  !manualTimeBox ||
+  !manualTime ||
+  !notifyIfAlert ||
+  !analyzeBtn ||
+  !clearAlertsBtn ||
+  !alertsArea
+) {
+  console.error(
+    "Third Eye Error: Some HTML element IDs are missing. Check index.html."
+  );
+}
+
+// ==========================================
+// LOCAL STORAGE FUNCTIONS
+// ==========================================
+
 function loadContacts() {
   try {
-    return JSON.parse(localStorage.getItem(CONTACTS_KEY)) || [];
-  } catch {
+    const data = JSON.parse(localStorage.getItem(CONTACTS_KEY));
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.error("Unable to load contacts:", error);
     return [];
   }
 }
+
 function saveContacts(list) {
-  localStorage.setItem(CONTACTS_KEY, JSON.stringify(list));
-}
-function loadAlerts() {
   try {
-    return JSON.parse(localStorage.getItem(ALERTS_KEY)) || [];
-  } catch { return []; }
-}
-function saveAlerts(list) {
-  localStorage.setItem(ALERTS_KEY, JSON.stringify(list));
+    localStorage.setItem(CONTACTS_KEY, JSON.stringify(list));
+    return true;
+  } catch (error) {
+    console.error("Unable to save contacts:", error);
+    alert("Unable to save contacts. Check browser storage settings.");
+    return false;
+  }
 }
 
-// render contacts
+function loadAlerts() {
+  try {
+    const data = JSON.parse(localStorage.getItem(ALERTS_KEY));
+    return Array.isArray(data) ? data : [];
+  } catch (error) {
+    console.error("Unable to load alerts:", error);
+    return [];
+  }
+}
+
+function saveAlerts(list) {
+  try {
+    localStorage.setItem(ALERTS_KEY, JSON.stringify(list));
+    return true;
+  } catch (error) {
+    console.error("Unable to save alerts:", error);
+    alert("Unable to save alerts.");
+    return false;
+  }
+}
+
+// ==========================================
+// SECURITY HELPER
+// ==========================================
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, function (character) {
+    return {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[character];
+  });
+}
+
+// ==========================================
+// RENDER CONTACTS
+// ==========================================
+
 function renderContacts() {
-  const list = loadContacts();
+  const contacts = loadContacts();
+
   contactList.innerHTML = "";
-  if (list.length === 0) {
-    contactList.innerHTML = "<p class='small'>No contacts saved. Add one above.</p>";
+
+  if (contacts.length === 0) {
+    contactList.innerHTML =
+      "<p class='small'>No contacts saved. Add one above.</p>";
     return;
   }
-  list.forEach((c, i) => {
+
+  contacts.forEach(function (contact, index) {
     const div = document.createElement("div");
     div.className = "list-item";
+
     div.innerHTML = `
       <div>
-        <div><strong>${escapeHtml(c.name)}</strong></div>
-        <div class="meta">${escapeHtml(c.number)}</div>
+        <strong>${escapeHtml(contact.name)}</strong>
+        <div class="meta">${escapeHtml(contact.number)}</div>
       </div>
-      <div>
-        <button class="secondary" data-action="delete" data-index="${i}">Delete</button>
-      </div>
+
+      <button type="button"
+        class="secondary"
+        data-action="delete"
+        data-index="${index}">
+        Delete
+      </button>
     `;
+
     contactList.appendChild(div);
   });
 }
 
-// render alerts
-function renderAlerts() {
-  const alerts = loadAlerts();
-  alertsArea.innerHTML = "";
-  if (alerts.length === 0) {
-    alertsArea.innerHTML = "<p class='small'>No alerts yet.</p>";
-    return;
-  }
-  alerts.forEach(a => {
-    const card = document.createElement("div");
-    card.className = "alert-card";
-    card.innerHTML = `<div><strong>${escapeHtml(a.type)}</strong>: ${escapeHtml(a.message)}</div>
-                      <div class="alert-meta">${escapeHtml(a.time)}</div>`;
-    alertsArea.appendChild(card);
-  });
-}
+// ==========================================
+// ADD CONTACT
+// ==========================================
 
-// add contact
-contactForm.addEventListener("submit", function (e) {
-  e.preventDefault();
+contactForm.addEventListener("submit", function (event) {
+  event.preventDefault();
+
   const name = contactName.value.trim();
   const number = contactPhone.value.trim();
+
   if (!name || !number) {
-    alert("Please provide name and phone.");
+    alert("Please enter both name and phone number.");
     return;
   }
-  const list = loadContacts();
-  list.push({ name, number });
-  saveContacts(list);
-  contactName.value = "";
-  contactPhone.value = "";
-  renderContacts();
+
+  // Basic phone validation: 7 to 15 digits
+  const digits = number.replace(/[\s+()-]/g, "");
+
+  if (!/^\d{7,15}$/.test(digits)) {
+    alert("Please enter a valid phone number.");
+    return;
+  }
+
+  const contacts = loadContacts();
+
+  const duplicate = contacts.some(function (contact) {
+    return contact.number.replace(/\D/g, "") === digits.replace(/\D/g, "");
+  });
+
+  if (duplicate) {
+    alert("This phone number is already saved.");
+    return;
+  }
+
+  contacts.push({
+    name: name,
+    number: number
+  });
+
+  if (saveContacts(contacts)) {
+    contactForm.reset();
+    renderContacts();
+    alert("Contact added successfully!");
+  }
 });
 
-// delete contact (delegate)
-contactList.addEventListener("click", function (e) {
-  if (e.target && e.target.dataset.action === "delete") {
-    const idx = parseInt(e.target.dataset.index);
-    let list = loadContacts();
-    list.splice(idx, 1);
-    saveContacts(list);
+// ==========================================
+// DELETE CONTACT
+// ==========================================
+
+contactList.addEventListener("click", function (event) {
+  const button = event.target.closest("button[data-action='delete']");
+
+  if (!button) return;
+
+  const index = Number(button.dataset.index);
+
+  const contacts = loadContacts();
+
+  if (!Number.isInteger(index) || index < 0 || index >= contacts.length) {
+    return;
+  }
+
+  contacts.splice(index, 1);
+
+  if (saveContacts(contacts)) {
     renderContacts();
   }
 });
 
-// clear contacts
+// ==========================================
+// CLEAR ALL CONTACTS
+// ==========================================
+
 clearContactsBtn.addEventListener("click", function () {
-  if (!confirm("Clear all contacts?")) return;
-  saveContacts([]);
-  renderContacts();
+  if (!confirm("Are you sure you want to delete all contacts?")) {
+    return;
+  }
+
+  if (saveContacts([])) {
+    renderContacts();
+    alert("All contacts cleared.");
+  }
 });
 
+// ==========================================
+// RENDER ALERT HISTORY
+// ==========================================
 
-// SOS - Prepare emergency SMS
-sosBtn.addEventListener("click", async function () {
+function renderAlerts() {
+  const alerts = loadAlerts();
+
+  alertsArea.innerHTML = "";
+
+  if (alerts.length === 0) {
+    alertsArea.innerHTML = "<p class='small'>No alerts yet.</p>";
+    return;
+  }
+
+  alerts.forEach(function (alertItem) {
+    const card = document.createElement("div");
+
+    card.className = "alert-card";
+
+    card.innerHTML = `
+      <div>
+        <strong>${escapeHtml(alertItem.type)}</strong>:
+        ${escapeHtml(alertItem.message)}
+      </div>
+
+      <div class="alert-meta">
+        ${escapeHtml(alertItem.time)}
+      </div>
+    `;
+
+    alertsArea.appendChild(card);
+  });
+}
+
+// ==========================================
+// SOS EMERGENCY FUNCTION
+// ==========================================
+
+sosBtn.addEventListener("click", function () {
   const contacts = loadContacts();
 
   if (contacts.length === 0) {
@@ -128,170 +283,190 @@ sosBtn.addEventListener("click", async function () {
     return;
   }
 
-  const choices = contacts.map(
-    (c, i) => `${i + 1}. ${c.name} (${c.number})`
-  ).join("\n");
+  const choices = contacts.map(function (contact, index) {
+    return `${index + 1}. ${contact.name} (${contact.number})`;
+  }).join("\n");
 
   const choice = prompt(
-    "Choose an emergency contact:\n" + choices
+    "Choose an emergency contact:\n\n" + choices
   );
 
   if (choice === null) return;
 
   const index = Number(choice) - 1;
 
-  if (!Number.isInteger(index) || index < 0 || index >= contacts.length) {
+  if (
+    !Number.isInteger(index) ||
+    index < 0 ||
+    index >= contacts.length
+  ) {
     alert("Invalid contact selection.");
     return;
   }
 
   const contact = contacts[index];
 
-  if (!confirm(`Prepare an emergency SMS for ${contact.name}?`)) {
+  if (!confirm("Prepare emergency SMS for " + contact.name + "?")) {
     return;
   }
 
-  const openSMS = (locationText) => {
+  function prepareSMS(locationText) {
     const message =
       "EMERGENCY! I need help. " + locationText;
 
-    const rec = {
+    const record = {
       type: "SOS",
-      message,
+      message: message,
       time: new Date().toLocaleString()
     };
 
     const alerts = loadAlerts();
-    alerts.unshift(rec);
+    alerts.unshift(record);
+
     saveAlerts(alerts);
     renderAlerts();
 
+    const separator = /iPhone|iPad|iPod/i.test(navigator.userAgent)
+      ? "&"
+      : "?";
+
     window.location.href =
-      `sms:${contact.number}&body=${encodeURIComponent(message)}`;
-  };
+      "sms:" + encodeURIComponent(contact.number) +
+      separator + "body=" + encodeURIComponent(message);
+  }
 
   if (!navigator.geolocation) {
-    openSMS("My location is unavailable.");
+    prepareSMS("My location is unavailable.");
     return;
   }
 
   navigator.geolocation.getCurrentPosition(
-    (position) => {
-      const lat = position.coords.latitude;
-      const lon = position.coords.longitude;
+    function (position) {
+      const latitude = position.coords.latitude;
+      const longitude = position.coords.longitude;
 
       const mapLink =
-        `https://maps.google.com/?q=${lat},${lon}`;
+        "https://maps.google.com/?q=" +
+        latitude + "," + longitude;
 
-      openSMS("My location: " + mapLink);
+      prepareSMS("My location: " + mapLink);
     },
-    () => {
-      openSMS("My location is unavailable.");
+
+    function () {
+      prepareSMS("My location is unavailable.");
     },
+
     {
       enableHighAccuracy: true,
-      timeout: 10000
+      timeout: 10000,
+      maximumAge: 0
     }
   );
 });
 
+// ==========================================
+// SCENE ANALYSIS
+// ==========================================
 
-    const alerts = loadAlerts();
-    alerts.unshift(rec);
-    saveAlerts(alerts);
-    renderAlerts();
-
-    window.location.href =
-      `sms:${contact.number}&body=${encodeURIComponent(message)}`;
-  };
-
-  if (!navigator.geolocation) {
-    openSMS("My location is unavailable.");
-    return;
-  }
-
-  navigator.geolocation.getCurrentPosition(
-    (position) => {
-      const lat = position.coords.latitude;
-      const lon = position.coords.longitude;
-
-      const mapLink =
-        `https://maps.google.com/?q=${lat},${lon}`;
-
-      openSMS("My location: " + mapLink);
-    },
-    () => {
-      openSMS("My location is unavailable.");
-    },
-    {
-      enableHighAccuracy: true,
-      timeout: 10000
-    }
-  );
-});
-
-
-  // simulate sending
-  list.forEach(c => console.log(`[SIM-SEND] To ${c.name} (${c.number}): ${message}`));
-  alert("✅ SOS simulated and logged. Check console for simulated sends.");
-});
-
-// scene analyze
 analyzeBtn.addEventListener("click", function () {
-  const men = parseInt(menCount.value) || 0;
-  const women = parseInt(womenCount.value) || 0;
+  const men = Math.max(0, parseInt(menCount.value, 10) || 0);
+  const women = Math.max(0, parseInt(womenCount.value, 10) || 0);
+
   const useNow = useCurrentTime.checked;
-  const t = useNow ? ((new Date().getHours() < 6 || new Date().getHours() >= 18) ? "night" : "day") : manualTime.value;
-  let messages = [];
 
-  if (women === 1 && men === 0 && t === "night") {
-    messages.push("Lone woman detected at night");
+  const currentHour = new Date().getHours();
+
+  const time = useNow
+    ? (currentHour < 6 || currentHour >= 18 ? "night" : "day")
+    : manualTime.value;
+
+  const messages = [];
+
+  if (women === 1 && men === 0 && time === "night") {
+    messages.push("Lone woman detected at night.");
   }
+
   if (women === 1 && men >= 3) {
-    messages.push("A woman may be surrounded by multiple men");
+    messages.push("A woman may be surrounded by multiple men.");
   }
 
-  const msg = messages.length ? messages.join(" & ") : "No unusual pattern detected";
-  if (messages.length) {
-    const rec = { type: "Scene Alert", message: msg, time: new Date().toLocaleString() };
+  const message = messages.length
+    ? messages.join(" ")
+    : "No unusual pattern detected.";
+
+  if (messages.length > 0) {
+    const record = {
+      type: "Scene Alert",
+      message: message,
+      time: new Date().toLocaleString()
+    };
+
     const alerts = loadAlerts();
-    alerts.unshift(rec);
+    alerts.unshift(record);
+
     saveAlerts(alerts);
     renderAlerts();
 
     if (notifyIfAlert.checked) {
       const contacts = loadContacts();
+
       if (contacts.length === 0) {
-        alert("Alert found but no contacts to notify.");
+        alert(
+          "Alert detected, but no emergency contacts are saved."
+        );
       } else {
-        contacts.forEach(c => console.log(`[SIM-SEND] To ${c.name} (${c.number}): ${msg}`));
-        alert(`⚠️ ${msg}\nNotifications simulated to saved contacts (see console).`);
+        alert(
+          "Alert detected!\nNotifications are simulated only."
+        );
+
+        contacts.forEach(function (contact) {
+          console.log(
+            "[SIMULATION] To " +
+            contact.name + " (" + contact.number + "): " +
+            message
+          );
+        });
       }
     } else {
-      alert(`⚠️ ${msg}`);
+      alert("Warning: " + message);
     }
+
   } else {
-    alert("✅ " + msg);
+    alert(message);
   }
 });
 
-// clear alerts
+// ==========================================
+// CLEAR ALERT HISTORY
+// ==========================================
+
 clearAlertsBtn.addEventListener("click", function () {
-  if (!confirm("Clear all alerts?")) return;
-  saveAlerts([]);
-  renderAlerts();
+  if (!confirm("Clear all alert history?")) {
+    return;
+  }
+
+  if (saveAlerts([])) {
+    renderAlerts();
+  }
 });
 
-// show/hide manual time select
+// ==========================================
+// SHOW / HIDE MANUAL TIME
+// ==========================================
+
 useCurrentTime.addEventListener("change", function () {
-  manualTimeBox.style.display = useCurrentTime.checked ? "none" : "block";
+  manualTimeBox.style.display =
+    useCurrentTime.checked ? "none" : "block";
 });
 
-// helper: escape for display
-function escapeHtml(s){
-  return String(s).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]; });
-}
+// ==========================================
+// INITIALIZE WEBSITE
+// ==========================================
 
-// init render
 renderContacts();
 renderAlerts();
+
+manualTimeBox.style.display =
+  useCurrentTime.checked ? "none" : "block";
+
+console.log("Third Eye JavaScript loaded successfully!");
